@@ -125,8 +125,13 @@ uv run --directory apps/api python -m app.cli cleanup-uploads --max-age 3600 --d
 
 ## Git 规范
 
+- Commit 必须遵循 [Conventional Commits](https://www.conventionalcommits.org/)，分支使用 feat/、fix/、docs/、refactor/、chore/、test/、ci/、build/等，描述用简体中文。
 - 未经用户明确要求，不执行 git commit 或 git push。
+- 不得对 `.gitignore` 忽略的目录或文件执行 `git add`；忽略规则只防未被追踪的文件，显式 `add` 会绕过忽略。
 - 用户明确调用 `git-commit` Skill 时，提交当前任务相关改动后推送当前分支。
 - 只提交任务相关变更，保留用户其他未提交修改。
-- Commit 必须遵循 [Conventional Commits](https://www.conventionalcommits.org/)，分支使用 feat/、fix/、docs/、refactor/、chore/、test/、ci/、build/等，描述用简体中文。
+- 当前分支没有上游时，将上游设置为 `origin` 的同名分支后推送。
+- 没有可提交改动但存在未推送提交时，只执行推送，不创建空提交。
+- 提交失败时不继续推送；推送失败时保留本地提交，并报告失败原因和当前状态。
+- 禁止强制推送、覆盖远端历史或暂存无关文件来规避失败。
 - PR 使用 [模板](.github/PULL_REQUEST_TEMPLATE.md)，按 [Git 工作流](docs/git-workflow.md) 完成本地检查和 Squash merge。
