@@ -1,7 +1,14 @@
 import type { HeaderLinkSettings } from "@xblog/contracts";
 import { adminText } from "@/lib/admin-messages";
 import type { SitePublicTheme } from "@/lib/themes";
-import type { FriendLinkPublic, PagePublic, PaginatedPostList, PostPublic, PostSummary } from "@/lib/types";
+import type {
+  FriendLinkPublic,
+  PagePublic,
+  PaginatedPostList,
+  PostAdmin,
+  PostPublic,
+  PostSummary,
+} from "@/lib/types";
 
 export type { SitePublicTheme };
 
@@ -189,6 +196,7 @@ export async function fetchAuth<T>(
     path !== "/auth/login/sms" &&
     path !== "/auth/logout" &&
     path !== "/auth/refresh" &&
+    path !== "/auth/me" &&
     path !== "/auth/forgot-password" &&
     path !== "/auth/reset-password" &&
     path !== "/auth/oauth/providers" &&
@@ -542,13 +550,12 @@ export function changePassword(currentPassword: string | undefined, newPassword:
     }),
   });
 }
-export function listPageViewStats() {
-  return fetchAuth<
-    {
-      path: string;
-      count: number;
-    }[]
-  >("/admin/pageviews");
+export function getPageViewSummary() {
+  return fetchAuth<{ total: number; distinct_paths: number }>("/admin/pageviews/summary");
+}
+
+export function getRecentPosts() {
+  return fetchAuth<Pick<PostAdmin, "id" | "title" | "updated_at">[]>("/admin/posts/recent");
 }
 export type PaginatedUsers = PaginatedResponse<AdminUser> & {
   active_count: number;

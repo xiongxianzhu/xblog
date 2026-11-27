@@ -4,12 +4,10 @@ import { type AppLocale, defaultLocale, locales, SITE_LOCALE_COOKIE_NAME } from 
 
 export default getRequestConfig(async ({ requestLocale }) => {
   const requested = await requestLocale;
-  const cookieLocale = (await cookies()).get(SITE_LOCALE_COOKIE_NAME)?.value;
-  const locale =
+  const preferred =
     requested && locales.includes(requested as AppLocale)
       ? requested
-      : cookieLocale && locales.includes(cookieLocale as AppLocale)
-        ? cookieLocale
-        : defaultLocale;
+      : (await cookies()).get(SITE_LOCALE_COOKIE_NAME)?.value;
+  const locale = preferred && locales.includes(preferred as AppLocale) ? preferred : defaultLocale;
   return { locale, messages: (await import(`../messages/${locale}.json`)).default };
 });

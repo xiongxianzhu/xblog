@@ -85,8 +85,39 @@ console.log(
   "Admin boundaries passed: basename navigation, initial language, isolated preference writes and invalid values.",
 );
 
-// UI adapters must preserve compact controls, accessible names and table layout.
 const React = require("react");
+let guardPath = "/admin";
+let session = {};
+const { AdminAuthGate } = load("src/components/admin/auth-gate.tsx", {
+  swr: (key) => {
+    assert.equal(key, "admin-me");
+    return session;
+  },
+  "react-router-dom": { Navigate: "redirect", Outlet: "route" },
+  "@/components/admin/admin-route-loading": { AdminRouteLoading: "route-loading" },
+  "@/lib/api": { getMe: () => {} },
+  "@/lib/navigation": { usePathname: () => guardPath },
+});
+assert.equal(AdminAuthGate().type, "route");
+guardPath = "/admin/reset-password";
+assert.equal(AdminAuthGate().type, "route");
+guardPath = "/admin/dashboard";
+const pendingSession = AdminAuthGate();
+assert.equal(pendingSession.type, "route-loading");
+assert.equal(pendingSession.props.fullPage, true);
+session = { data: { must_change_password: false } };
+assert.equal(AdminAuthGate().type, "route");
+session = { error: new Error("Unauthorized") };
+assert.equal(AdminAuthGate().props.to, "/");
+session = { data: { must_change_password: true } };
+assert.equal(AdminAuthGate().props.to, "/require-password-change");
+guardPath = "/admin/require-password-change";
+assert.equal(AdminAuthGate().type, "route");
+session = { data: { must_change_password: false } };
+assert.equal(AdminAuthGate().props.to, "/dashboard");
+console.log("Admin session passed: public forms, protected refresh loading and password-change redirects.");
+
+// UI adapters must preserve compact controls, accessible names and table layout.
 const buttonNavigations = [];
 const { Button } = load("src/components/ui/button.tsx", {
   antd: { Button: "button" },

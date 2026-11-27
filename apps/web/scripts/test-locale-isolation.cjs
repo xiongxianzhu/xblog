@@ -27,11 +27,15 @@ function load(file, modules) {
 }
 const routing = load("i18n/routing.ts", { "next-intl/routing": { defineRouting: (x) => x } });
 let path, jar, writes;
+let cookieReads = 0;
 const storage = {
-  cookies: async () => ({
-    get: (name) => (jar[name] ? { value: jar[name] } : undefined),
-    set: (...args) => writes.push(args),
-  }),
+  cookies: async () => {
+    cookieReads++;
+    return {
+      get: (name) => (jar[name] ? { value: jar[name] } : undefined),
+      set: (...args) => writes.push(args),
+    };
+  },
   headers: async () => new Headers({ "x-pathname": path }),
 };
 const config = load("i18n/request.ts", {
@@ -50,7 +54,9 @@ const proxy = load("proxy.ts", {
     for (const admin of routing.locales) {
       jar = { SITE_LOCALE: site, ADMIN_LOCALE: admin };
       path = "/about";
+      cookieReads = 0;
       assert.equal((await config({ requestLocale: Promise.resolve(site) })).locale, site);
+      assert.equal(cookieReads, 0, "localized static pages must not read request cookies");
       path = "/about";
       assert.equal((await config({ requestLocale: Promise.resolve(undefined) })).locale, site);
       for (const locale of routing.locales) {

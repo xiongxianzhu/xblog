@@ -1,18 +1,21 @@
-import { Result, Spin } from "antd";
 import { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
-import { AdminShell } from "@/components/admin/admin-shell";
+import { AdminRouteLoading } from "@/components/admin/admin-route-loading";
 import { AdminAuthGate } from "@/components/admin/auth-gate";
 import { AdminThemeProvider } from "@/components/admin/theme-provider";
 import { AntProvider } from "@/components/ant-provider";
-import { LocaleSwitcher } from "@/components/locale-switcher";
 import { AdminLocaleProvider } from "@/lib/locale";
 import { useAdminMessages } from "@/lib/use-admin-messages";
 import "antd/dist/reset.css";
 import "./styles.css";
 import "./admin-design.css";
 
+const AdminShell = lazy(() => import("@/components/admin/admin-shell"));
+const Result = lazy(() => import("antd/es/result"));
+const LocaleSwitcher = lazy(() =>
+  import("@/components/locale-switcher").then(({ LocaleSwitcher }) => ({ default: LocaleSwitcher })),
+);
 const Page0 = lazy(() => import("./app/admin/(public)/page"));
 const Page1 = lazy(() => import("./app/admin/(public)/reset-password/page"));
 const Page2 = lazy(() => import("./app/admin/(shell)/about/page"));
@@ -39,34 +42,26 @@ const MediaLibraryPage = lazy(() => import("./app/admin/(shell)/media/page"));
 function ProtectedLayout() {
   useAdminMessages();
   return (
-    <AdminAuthGate>
-      <AdminShell>
-        <Suspense
-          fallback={
-            <div className="p-8 text-center">
-              <Spin />
-            </div>
-          }
-        >
-          <Outlet />
-        </Suspense>
-      </AdminShell>
-    </AdminAuthGate>
+    <AdminShell>
+      <Suspense fallback={<AdminRouteLoading />}>
+        <Outlet />
+      </Suspense>
+    </AdminShell>
   );
 }
 function PublicLayout() {
   useAdminMessages();
   return (
-    <AdminAuthGate>
-      <div className="admin-auth-layout">
-        <div className="admin-auth-toolbar">
+    <div className="admin-auth-layout">
+      <div className="admin-auth-toolbar">
+        <Suspense fallback={<span aria-hidden className="inline-block h-11 w-[118px]" />}>
           <LocaleSwitcher />
-        </div>
-        <main className="admin-auth-page">
-          <Outlet />
-        </main>
+        </Suspense>
       </div>
-    </AdminAuthGate>
+      <main className="admin-auth-page">
+        <Outlet />
+      </main>
+    </div>
   );
 }
 function NotFoundPage() {
@@ -86,44 +81,40 @@ function Root() {
       <AdminLocaleProvider>
         <AdminThemeProvider>
           <AntProvider>
-            <Suspense
-              fallback={
-                <div className="p-12 text-center">
-                  <Spin />
-                </div>
-              }
-            >
+            <Suspense fallback={<AdminRouteLoading fullPage />}>
               <Routes>
-                <Route element={<PublicLayout />}>
-                  <Route path="" element={<Page0 />} />
-                  <Route path="reset-password" element={<Page1 />} />
-                  <Route path="require-password-change" element={<Page9 requiredChange />} />
-                </Route>
-                <Route element={<ProtectedLayout />}>
-                  <Route path="about" element={<Page2 />} />
-                  <Route path="ai/models" element={<Page3 />} />
-                  <Route path="ai/skills" element={<Page4 />} />
-                  <Route path="dashboard" element={<Page5 />} />
-                  <Route path="links" element={<Page6 />} />
-                  <Route path="links/new" element={<LinkEditorPage key="new" />} />
-                  <Route path="links/:id/edit" element={<LinkEditorPage key="edit" />} />
-                  <Route path="logs/login" element={<Page7 />} />
-                  <Route path="logs/login/:id" element={<LogDetailPage kind="login" />} />
-                  <Route path="logs/operations" element={<Page8 />} />
-                  <Route path="logs/operations/:id" element={<LogDetailPage kind="operation" />} />
-                  <Route path="password" element={<Page9 />} />
-                  <Route path="posts" element={<Page10 />} />
-                  <Route path="media" element={<MediaLibraryPage />} />
-                  <Route path="posts/:id" element={<PostDetailPage />} />
-                  <Route path="posts/new" element={<Page11 />} />
-                  <Route path="posts/:id/edit" element={<Page12 />} />
-                  <Route path="profile" element={<Page13 />} />
-                  <Route path="projects" element={<Page14 />} />
-                  <Route path="settings" element={<Page15 />} />
-                  <Route path="users" element={<Page16 />} />
-                  <Route path="users/:id" element={<UserDetailPage />} />
-                  <Route path="users/new" element={<UserEditorPage key="new" />} />
-                  <Route path="users/:id/edit" element={<UserEditorPage key="edit" />} />
+                <Route element={<AdminAuthGate />}>
+                  <Route element={<PublicLayout />}>
+                    <Route path="" element={<Page0 />} />
+                    <Route path="reset-password" element={<Page1 />} />
+                    <Route path="require-password-change" element={<Page9 requiredChange />} />
+                  </Route>
+                  <Route element={<ProtectedLayout />}>
+                    <Route path="about" element={<Page2 />} />
+                    <Route path="ai/models" element={<Page3 />} />
+                    <Route path="ai/skills" element={<Page4 />} />
+                    <Route path="dashboard" element={<Page5 />} />
+                    <Route path="links" element={<Page6 />} />
+                    <Route path="links/new" element={<LinkEditorPage key="new" />} />
+                    <Route path="links/:id/edit" element={<LinkEditorPage key="edit" />} />
+                    <Route path="logs/login" element={<Page7 />} />
+                    <Route path="logs/login/:id" element={<LogDetailPage kind="login" />} />
+                    <Route path="logs/operations" element={<Page8 />} />
+                    <Route path="logs/operations/:id" element={<LogDetailPage kind="operation" />} />
+                    <Route path="password" element={<Page9 />} />
+                    <Route path="posts" element={<Page10 />} />
+                    <Route path="media" element={<MediaLibraryPage />} />
+                    <Route path="posts/:id" element={<PostDetailPage />} />
+                    <Route path="posts/new" element={<Page11 />} />
+                    <Route path="posts/:id/edit" element={<Page12 />} />
+                    <Route path="profile" element={<Page13 />} />
+                    <Route path="projects" element={<Page14 />} />
+                    <Route path="settings" element={<Page15 />} />
+                    <Route path="users" element={<Page16 />} />
+                    <Route path="users/:id" element={<UserDetailPage />} />
+                    <Route path="users/new" element={<UserEditorPage key="new" />} />
+                    <Route path="users/:id/edit" element={<UserEditorPage key="edit" />} />
+                  </Route>
                 </Route>
                 <Route path="logs" element={<Navigate to="/logs/operations" replace />} />
                 <Route path="settings/ai" element={<Navigate to="/ai/models" replace />} />

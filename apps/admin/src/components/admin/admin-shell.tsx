@@ -43,7 +43,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   const [mobile, setMobile] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
-  const { data: me } = useSWR("admin-me", getMe);
+  const { data: me } = useSWR("admin-me", getMe, { revalidateOnMount: false });
   const { data: brand } = useSWR("public-site-theme", getPublicSiteThemeClient);
   const { data: headerLink } = useSWR("admin-header-link", getHeaderLink);
   const activeMenu = adminNavItems.find((item) => isNavItemActive(path, item));
@@ -311,7 +311,7 @@ function Shell({ children }: { children: React.ReactNode }) {
     </Layout>
   );
 }
-export function AdminShell({ children }: { children: React.ReactNode }) {
+export default function AdminShell({ children }: { children: React.ReactNode }) {
   useAdminMessages();
   return (
     <AdminSidebarProvider>

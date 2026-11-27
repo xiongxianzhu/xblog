@@ -345,9 +345,9 @@
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
-  --font-sans: var(--font-noto-sans);
-  --font-serif: var(--font-noto-serif);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: system-ui, "PingFang SC", "PingFang TC", "Microsoft YaHei", sans-serif;
+  --font-serif: var(--font-sans);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -360,14 +360,14 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: var(--font-noto-sans), system-ui, sans-serif;
+    font-family: var(--font-sans);
   }
 
   h1,
   h2,
   h3,
   h4 {
-    font-family: var(--font-noto-serif), serif;
+    font-family: var(--font-serif);
     letter-spacing: 0.02em;
   }
 }
@@ -724,7 +724,7 @@ body.mermaid-fullscreen-open {
 [data-admin-shell] h3,
 [data-admin-shell] h4,
 [data-admin-shell] .font-serif {
-  font-family: var(--font-noto-sans), system-ui, sans-serif;
+  font-family: var(--font-sans);
   letter-spacing: -0.01em;
 }
 [data-admin-shell] .admin-main-canvas {
@@ -1207,25 +1207,6 @@ body.mermaid-fullscreen-open {
   }
 }
 
-@font-face {
-  font-family: "Noto Sans SC";
-  src: url("./assets/fonts/NotoSansSC.woff2") format("woff2");
-  font-display: swap;
-  font-weight: 100 900;
-  font-style: normal;
-}
-@font-face {
-  font-family: "Geist Mono";
-  src: url("./assets/fonts/GeistMono.woff2") format("woff2");
-  font-display: swap;
-  font-weight: 100 900;
-  font-style: normal;
-}
-:root {
-  --font-sans: "Noto Sans SC", system-ui, sans-serif;
-  --font-mono: "Geist Mono", monospace;
-}
-
 .ant-tabs-content-holder,
 .ant-tabs-content,
 .ant-tabs-tabpane {
@@ -1248,12 +1229,6 @@ body.mermaid-fullscreen-open {
 }
 .admin-app-header .ant-select {
   flex-shrink: 0;
-}
-
-:root {
-  --font-noto-sans: "Noto Sans SC", system-ui, sans-serif;
-  --font-noto-serif: "Noto Sans SC", system-ui, sans-serif;
-  --font-geist-mono: "Geist Mono", monospace;
 }
 
 /* Shared workbench surfaces: keep native controls and custom content in one theme. */

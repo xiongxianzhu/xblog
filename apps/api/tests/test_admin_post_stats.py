@@ -49,3 +49,24 @@ def test_admin_post_stats(client: TestClient) -> None:
     assert stats["total"] >= 2
     assert stats["published"] >= 1
     assert stats["draft"] >= 1
+
+
+def test_dashboard_summaries(client: TestClient) -> None:
+    recent_url = "/api/v1/admin/posts/recent"
+    views_url = "/api/v1/admin/pageviews/summary"
+    assert client.get(recent_url).status_code == client.get(views_url).status_code == 401
+    _login(client)
+    assert unwrap_api_response(client.get(views_url)) == {"total": 0, "distinct_paths": 0}
+    for path in ["/about", "/blog", "/about"]:
+        assert client.post("/api/v1/public/pageviews", json={"path": path}).status_code == 201
+    assert unwrap_api_response(client.get(views_url)) == {"total": 3, "distinct_paths": 2}
+    for index in range(6):
+        response = client.post(
+            "/api/v1/admin/posts",
+            json={"title": str(index), "slug": f"recent-{index}", "status": "published", "is_pinned": index == 0},
+        )
+        assert response.status_code == 201
+    listed = unwrap_api_response(client.get("/api/v1/admin/posts", params={"page_size": 5}))["items"]
+    assert unwrap_api_response(client.get(recent_url)) == [
+        {key: post[key] for key in ("id", "title", "updated_at")} for post in listed
+    ]

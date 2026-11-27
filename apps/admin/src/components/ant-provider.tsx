@@ -74,7 +74,7 @@ export function AntProvider({ children }: { children: React.ReactNode }) {
           controlHeight: 44,
           controlHeightSM: 44,
           controlHeightLG: 44,
-          fontFamily: '"Noto Sans SC", system-ui, sans-serif',
+          fontFamily: "var(--font-sans)",
         },
         components: {
           Button: {

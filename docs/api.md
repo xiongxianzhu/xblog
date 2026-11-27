@@ -105,6 +105,7 @@ curl -b cookies.txt http://127.0.0.1:10242/api/v1/auth/me
 | 3.34 | GET | `/api/v1/admin/posts` | 管理文章列表 |
 | 3.35 | POST | `/api/v1/admin/posts` | 创建文章 |
 | 3.36 | GET | `/api/v1/admin/posts/stats` | 文章统计 |
+| 3.36.1 | GET | `/api/v1/admin/posts/recent` | 仪表盘最近文章 |
 | 3.37 | GET | `/api/v1/admin/posts/{post_id}` | 管理文章详情 |
 | 3.38 | PATCH | `/api/v1/admin/posts/{post_id}` | 更新文章 |
 | 3.39 | DELETE | `/api/v1/admin/posts/{post_id}` | 删除文章 |
@@ -119,6 +120,7 @@ curl -b cookies.txt http://127.0.0.1:10242/api/v1/auth/me
 | 3.48 | PATCH | `/api/v1/admin/links/{link_id}` | 更新友链 |
 | 3.49 | DELETE | `/api/v1/admin/links/{link_id}` | 删除友链 |
 | 3.50 | GET | `/api/v1/admin/pageviews` | 访问量统计 |
+| 3.50.1 | GET | `/api/v1/admin/pageviews/summary` | 仪表盘访问量汇总 |
 | 3.51 | GET | `/api/v1/admin/users` | 用户列表 |
 | 3.52 | PATCH | `/api/v1/admin/users/{user_id}` | 启用或禁用用户 |
 | 3.53 | DELETE | `/api/v1/admin/users/{user_id}` | 删除用户 |
@@ -2640,6 +2642,10 @@ status 业务枚举：draft=草稿、published=已发布。创建时 slug 唯一
 }
 ```
 
+### 3.36.1. 仪表盘最近文章
+
+`GET /api/v1/admin/posts/recent` 需要有效登录会话，无请求参数。成功时 `data` 为最多五条文章的数组，每条仅包含 `id`、`title` 和 `updated_at`。与管理文章列表排序一致，置顶优先，再按更新时间和 ID 降序排列。
+
 ### 3.37. 管理文章详情
 
 `GET` `/api/v1/admin/posts/{post_id}`
@@ -3648,6 +3654,10 @@ status 业务枚举：draft=草稿、published=已发布。PATCH 省略字段保
     "data": {}
 }
 ```
+
+### 3.50.1. 仪表盘访问量汇总
+
+`GET /api/v1/admin/pageviews/summary` 需要有效登录会话，无请求参数。成功时 `data` 包含两个整数，`total` 为访问记录总数，`distinct_paths` 为不同访问路径的数量。空表时两项均为 0。
 
 ### 3.51. 用户列表
 

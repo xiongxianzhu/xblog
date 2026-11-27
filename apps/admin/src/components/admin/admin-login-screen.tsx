@@ -1,6 +1,7 @@
 import { Tabs as AntTabs } from "antd";
 import { ArrowLeftIcon, EyeIcon, EyeOffIcon, Loader2Icon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { mutate } from "swr";
 import { useTranslations } from "use-intl";
 import { AdminLoginBrand } from "@/components/admin/admin-login-brand";
 import { showAdminLoginSuccessToast } from "@/components/admin/admin-login-success-toast";
@@ -17,6 +18,7 @@ import {
   forgotPassword,
   getLoginGuard,
   getLoginMethods,
+  getMe,
   type LoginGuard,
   type LoginMethods,
   login,
@@ -146,9 +148,7 @@ export function AdminLoginScreen() {
         setTurnstileKey((value) => value + 1);
         return;
       }
-      showAdminLoginSuccessToast(tFeedback, user.username);
-      router.push("/admin/dashboard");
-      router.refresh();
+      await finishLogin(user.username);
     } catch (err) {
       if (readCaptchaRequired(err)) {
         await refreshLoginGuard(username);
@@ -165,10 +165,9 @@ export function AdminLoginScreen() {
     }
   }
 
-  function handleSmsLoginSuccess(signedInUsername: string) {
+  async function finishLogin(signedInUsername: string) {
+    await mutate("admin-me", getMe(), { revalidate: false });
     showAdminLoginSuccessToast(tFeedback, signedInUsername);
-    router.push("/admin/dashboard");
-    router.refresh();
   }
 
   async function handleForgot(event: React.FormEvent) {
@@ -214,7 +213,7 @@ export function AdminLoginScreen() {
         {smsChallenge ? (
           <AdminPasswordSmsForm
             challenge={smsChallenge}
-            onSuccess={handleSmsLoginSuccess}
+            onSuccess={finishLogin}
             onBack={() => {
               setSmsChallenge(null);
               void refreshLoginGuard(username);
@@ -235,7 +234,7 @@ export function AdminLoginScreen() {
             ) : null}
 
             {loginTab === "sms" && methods.sms ? (
-              <AdminSmsLoginForm onSuccess={handleSmsLoginSuccess} />
+              <AdminSmsLoginForm onSuccess={finishLogin} />
             ) : (
               <form className="px-6 pb-6 pt-5 sm:px-8 sm:pb-8" onSubmit={handleLogin}>
                 <FieldGroup className="gap-5 [@media(max-height:820px)]:gap-3">

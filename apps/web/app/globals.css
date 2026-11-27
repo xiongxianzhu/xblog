@@ -318,9 +318,9 @@
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
-  --font-sans: var(--font-noto-sans);
-  --font-serif: var(--font-noto-serif);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: system-ui, "PingFang SC", "PingFang TC", "Microsoft YaHei", sans-serif;
+  --font-serif: ui-serif, Georgia, "Songti SC", "Songti TC", SimSun, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -334,7 +334,7 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: var(--font-noto-sans), system-ui, sans-serif;
+    font-family: var(--font-sans);
   }
 
   [data-site-shell] {
@@ -388,7 +388,7 @@
   h2,
   h3,
   h4 {
-    font-family: var(--font-noto-serif), serif;
+    font-family: var(--font-serif);
     letter-spacing: 0.02em;
   }
 }
@@ -503,7 +503,7 @@
   max-width: 18rem;
   margin-top: 0.85rem;
   overflow-wrap: anywhere;
-  font-family: var(--font-noto-serif), serif;
+  font-family: var(--font-serif);
   font-size: clamp(2rem, 4.2vw, 3.25rem);
   font-weight: 650;
   line-height: 1;
@@ -1703,7 +1703,9 @@ body.mermaid-fullscreen-open {
   border-radius: 2px;
   background: hsl(var(--card));
   color: hsl(var(--foreground));
-  transition: color 160ms ease, border-color 160ms ease;
+  transition:
+    color 160ms ease,
+    border-color 160ms ease;
 }
 
 [data-site-shell] .site-tag-cloud-link:hover,

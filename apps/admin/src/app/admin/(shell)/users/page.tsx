@@ -62,7 +62,7 @@ export default function AdminUsersPage() {
   const { data, error, isLoading, mutate } = useSWR(["admin-users", page, pageSize, search, filters], () =>
     listAdminUsers(page, pageSize, search, filters),
   );
-  const { data: me } = useSWR("auth-me", getMe);
+  const { data: me } = useSWR("admin-me", getMe);
   const [deleteTarget, setDeleteTarget] = useState<{
     id: number;
     username: string;

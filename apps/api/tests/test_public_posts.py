@@ -71,3 +71,35 @@ def test_public_posts_pagination(client: TestClient) -> None:
     slugs_page_one = {item["slug"] for item in first_page["items"]}
     slugs_page_two = {item["slug"] for item in second_page["items"]}
     assert slugs_page_one.isdisjoint(slugs_page_two)
+
+
+def test_list_loads_tags_in_one_query(client: TestClient) -> None:
+    from sqlalchemy import event
+
+    from app.db.session import engine
+
+    _login(client)
+    for index, tags in enumerate([["shared", "first"], [], ["shared"]]):
+        created = client.post(
+            "/api/v1/admin/posts",
+            json={"title": str(index), "slug": f"tagged-{index}", "tag_slugs": tags, "status": "published"},
+        )
+        assert created.status_code == 201
+    selects = []
+
+    def record_select(_conn, _cursor, statement, _parameters, _context, _many):
+        if statement.lstrip().upper().startswith("SELECT"):
+            selects.append(statement)
+
+    event.listen(engine.sync_engine, "before_cursor_execute", record_select)
+    try:
+        page = unwrap_api_response(client.get("/api/v1/public/posts", params={"page_size": 5}))
+    finally:
+        event.remove(engine.sync_engine, "before_cursor_execute", record_select)
+    assert len(selects) == 3
+    assert all("content_md" not in query and "content_html" not in query for query in selects)
+    assert {post["slug"]: {tag["slug"] for tag in post["tags"]} for post in page["items"]} == {
+        "tagged-0": {"shared", "first"},
+        "tagged-1": set(),
+        "tagged-2": {"shared"},
+    }

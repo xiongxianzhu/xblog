@@ -13,7 +13,7 @@ export function AdminPasswordSmsForm({
   onBack,
 }: {
   challenge: PasswordSmsChallenge;
-  onSuccess: (username: string) => void;
+  onSuccess: (username: string) => Promise<void>;
   onBack: () => void;
 }) {
   const t = useTranslations("admin.login");
@@ -31,7 +31,7 @@ export function AdminPasswordSmsForm({
     setLoading(true);
     try {
       const user = await verifyPasswordSms(challenge.challenge_token, code);
-      onSuccess(user.username);
+      await onSuccess(user.username);
     } catch (error) {
       toast.error(t("failed"), { description: getAdminErrorMessage(error) });
     } finally {

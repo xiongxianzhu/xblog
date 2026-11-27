@@ -12,7 +12,7 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRouter } from "@/i18n/navigation";
-import { searchPosts } from "@/lib/api";
+import { searchPosts } from "@/lib/public-fetch";
 import type { PostSummary } from "@/lib/types";
 
 function SearchPageInner() {

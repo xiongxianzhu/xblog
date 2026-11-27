@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from fastapi import HTTPException
-from sqlmodel import select
+from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.models.site_setting import SiteSetting
@@ -36,6 +36,7 @@ GITHUB_LINK_URL_KEY = "site.nav.github_url"
 ARTICLE_SHARE_ENABLED_KEY = "site.content.article_share_enabled"
 COPYRIGHT_ENABLED_KEY = "site.content.copyright_enabled"
 COPYRIGHT_CONTENT_KEY = "site.content.copyright_content"
+NAV_ORDER_KEY = "site.nav.order"
 
 DEFAULT_MODE: SiteThemeMode = "light"
 DEFAULT_PALETTE: SiteThemePalette = "editorial"
@@ -48,6 +49,11 @@ async def _get_value(session: AsyncSession, key: str) -> str | None:
     result = await session.exec(select(SiteSetting).where(SiteSetting.key == key))
     row = result.first()
     return row.value if row else None
+
+
+async def _get_values(session: AsyncSession, *keys: str) -> dict[str, str]:
+    rows = await session.exec(select(SiteSetting.key, SiteSetting.value).where(col(SiteSetting.key).in_(keys)))
+    return {key: value for key, value in rows.all()}
 
 
 async def _set_value(session: AsyncSession, key: str, value: str) -> None:
@@ -87,20 +93,37 @@ async def get_posts_per_page(session: AsyncSession) -> int:
 
 
 async def get_site_theme(session: AsyncSession) -> SiteThemePublic:
-    mode = _normalize_mode(await _get_value(session, THEME_MODE_KEY))
-    palette = _normalize_palette(await _get_value(session, THEME_PALETTE_KEY))
-    raw_name = await _get_value(session, SITE_NAME_KEY)
+    values = await _get_values(
+        session,
+        THEME_MODE_KEY,
+        THEME_PALETTE_KEY,
+        SITE_NAME_KEY,
+        SITE_TAGLINE_KEY,
+        SITE_LOGO_URL_KEY,
+        SITE_ICP_NUMBER_KEY,
+        POSTS_PER_PAGE_KEY,
+        COPYRIGHT_ENABLED_KEY,
+        COPYRIGHT_CONTENT_KEY,
+        NAV_ORDER_KEY,
+        SITE_BASE_URL_KEY,
+        GITHUB_LINK_ENABLED_KEY,
+        GITHUB_LINK_URL_KEY,
+        ARTICLE_SHARE_ENABLED_KEY,
+    )
+    mode = _normalize_mode(values.get(THEME_MODE_KEY))
+    palette = _normalize_palette(values.get(THEME_PALETTE_KEY))
+    raw_name = values.get(SITE_NAME_KEY)
     site_name = raw_name.strip() if raw_name and raw_name.strip() else DEFAULT_SITE_NAME
-    raw_tagline = await _get_value(session, SITE_TAGLINE_KEY)
+    raw_tagline = values.get(SITE_TAGLINE_KEY)
     site_tagline = raw_tagline.strip() if raw_tagline is not None else DEFAULT_SITE_TAGLINE
-    raw_logo = await _get_value(session, SITE_LOGO_URL_KEY)
+    raw_logo = values.get(SITE_LOGO_URL_KEY)
     site_logo_url = raw_logo.strip() if raw_logo and raw_logo.strip() else None
-    raw_icp = await _get_value(session, SITE_ICP_NUMBER_KEY)
+    raw_icp = values.get(SITE_ICP_NUMBER_KEY)
     site_icp_number = raw_icp.strip() if raw_icp and raw_icp.strip() else None
-    posts_per_page = _normalize_posts_per_page(await _get_value(session, POSTS_PER_PAGE_KEY))
-    copyright_enabled = await _get_value(session, COPYRIGHT_ENABLED_KEY) == "true"
-    copyright_content = await _get_value(session, COPYRIGHT_CONTENT_KEY)
-    stored_nav = (await _get_value(session, "site.nav.order") or "").split(",")
+    posts_per_page = _normalize_posts_per_page(values.get(POSTS_PER_PAGE_KEY))
+    copyright_enabled = values.get(COPYRIGHT_ENABLED_KEY) == "true"
+    copyright_content = values.get(COPYRIGHT_CONTENT_KEY)
+    stored_nav = (values.get(NAV_ORDER_KEY) or "").split(",")
     nav_order = list(dict.fromkeys([key for key in stored_nav if key in NAV_ITEMS] + list(NAV_ITEMS)))
     return SiteThemePublic(
         nav_order=nav_order,
@@ -111,10 +134,10 @@ async def get_site_theme(session: AsyncSession) -> SiteThemePublic:
         site_logo_url=site_logo_url,
         site_icp_number=site_icp_number,
         posts_per_page=posts_per_page,
-        site_base_url=await _get_value(session, SITE_BASE_URL_KEY) or "",
-        github_link_enabled=await _get_value(session, GITHUB_LINK_ENABLED_KEY) == "true",
-        github_link_url=await _get_value(session, GITHUB_LINK_URL_KEY) or "",
-        article_share_enabled=await _get_value(session, ARTICLE_SHARE_ENABLED_KEY) == "true",
+        site_base_url=values.get(SITE_BASE_URL_KEY) or "",
+        github_link_enabled=values.get(GITHUB_LINK_ENABLED_KEY) == "true",
+        github_link_url=values.get(GITHUB_LINK_URL_KEY) or "",
+        article_share_enabled=values.get(ARTICLE_SHARE_ENABLED_KEY) == "true",
         copyright_enabled=copyright_enabled,
         copyright_content=copyright_content if copyright_content is not None else DEFAULT_COPYRIGHT_CONTENT,
     )
@@ -138,7 +161,7 @@ async def update_site_theme(session: AsyncSession, payload: SiteThemeUpdate) -> 
     if payload.nav_order is not None:
         if sorted(payload.nav_order) != sorted(NAV_ITEMS):
             raise HTTPException(status_code=422, detail="导航顺序必须完整包含所有菜单项且不能重复。")
-        await _set_value(session, "site.nav.order", ",".join(payload.nav_order))
+        await _set_value(session, NAV_ORDER_KEY, ",".join(payload.nav_order))
     if payload.copyright_enabled is not None or payload.copyright_content is not None:
         current = await get_site_theme(session)
         enabled = payload.copyright_enabled if payload.copyright_enabled is not None else current.copyright_enabled
@@ -173,9 +196,10 @@ async def update_site_theme(session: AsyncSession, payload: SiteThemeUpdate) -> 
 
 
 async def get_header_link(session: AsyncSession) -> HeaderLinkSettings:
-    enabled = await _get_value(session, "admin.header_link.enabled")
-    name = await _get_value(session, "admin.header_link.name")
-    url = await _get_value(session, "admin.header_link.url")
+    values = await _get_values(session, "admin.header_link.enabled", "admin.header_link.name", "admin.header_link.url")
+    enabled = values.get("admin.header_link.enabled")
+    name = values.get("admin.header_link.name")
+    url = values.get("admin.header_link.url")
     return HeaderLinkSettings(
         enabled=enabled != "false",
         name=name if name is not None else "公开站",

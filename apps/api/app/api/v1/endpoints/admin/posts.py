@@ -15,7 +15,15 @@ from app.api.deps import CurrentUserDep, SessionDep
 from app.core.timezone import now
 from app.models.post import Post
 from app.schemas.common import MessageResponse
-from app.schemas.post import PaginatedPostAdmins, PostAdmin, PostCoverUploadResponse, PostCreate, PostStats, PostUpdate
+from app.schemas.post import (
+    PaginatedPostAdmins,
+    PostAdmin,
+    PostCoverUploadResponse,
+    PostCreate,
+    PostStats,
+    PostUpdate,
+    RecentPost,
+)
 from app.schemas.post_transfer import PostImportReport
 from app.services.post_transfer import export_markdown, import_posts, read_import_files, write_archive
 from app.services.posts import (
@@ -31,6 +39,8 @@ from app.services.revalidate import trigger_revalidate
 from app.services.uploads import delete_post_cover_file, is_managed_post_cover_url, save_post_cover
 
 router = APIRouter()
+
+ADMIN_POST_LIST_ORDER = (col(Post.is_pinned).desc(), col(Post.updated_at).desc(), col(Post.id).desc())
 
 
 def _apply_post_search(stmt, q: str | None, post_status: str | None = None, is_pinned: bool | None = None):
@@ -65,11 +75,7 @@ async def list_posts(
     offset = (page - 1) * page_size
     stmt = (
         _apply_post_search(select(Post), q, post_status, is_pinned)
-        .order_by(
-            col(Post.is_pinned).desc(),
-            col(Post.updated_at).desc(),
-            col(Post.id).desc(),
-        )
+        .order_by(*ADMIN_POST_LIST_ORDER)
         .offset(offset)
         .limit(page_size)
     )
@@ -85,12 +91,24 @@ async def list_posts(
 
 @router.get("/posts/stats", response_model=PostStats)
 async def post_stats(session: SessionDep, _: CurrentUserDep) -> PostStats:
-    total = int((await session.exec(select(func.count()).select_from(Post))).one())
-    published = int(
-        (await session.exec(select(func.count()).select_from(Post).where(Post.status == "published"))).one()
-    )
-    draft = int((await session.exec(select(func.count()).select_from(Post).where(Post.status == "draft"))).one())
+    stmt = select(
+        func.count(),
+        func.count().filter(col(Post.status) == "published"),
+        func.count().filter(col(Post.status) == "draft"),
+    ).select_from(Post)
+    total, published, draft = (await session.exec(stmt)).one()
     return PostStats(total=total, published=published, draft=draft)
+
+
+@router.get("/posts/recent", response_model=list[RecentPost])
+async def recent_posts(session: SessionDep, _: CurrentUserDep) -> list[RecentPost]:
+    stmt = select(Post.id, Post.title, Post.updated_at).order_by(*ADMIN_POST_LIST_ORDER).limit(5)
+    rows = await session.exec(stmt)
+    return [
+        RecentPost(id=post_id, title=title, updated_at=updated_at)
+        for post_id, title, updated_at in rows
+        if post_id is not None
+    ]
 
 
 @router.post("/posts", response_model=PostAdmin, status_code=status.HTTP_201_CREATED)

@@ -79,6 +79,12 @@ class PaginatedPostAdmins(SQLModel):
     page_size: int
 
 
+class RecentPost(SQLModel):
+    id: int
+    title: str
+    updated_at: datetime | None
+
+
 class PostStats(SQLModel):
     total: int
     published: int

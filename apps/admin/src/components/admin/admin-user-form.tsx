@@ -40,7 +40,6 @@ export function AdminUserForm({ user }: { user?: AdminUser }) {
         });
       await Promise.all([
         mutate((key) => Array.isArray(key) && key[0] === "admin-users"),
-        mutate("auth-me"),
         mutate("admin-me"),
       ]);
       toast.success(user ? txt("m0376") : txt("m0377"));

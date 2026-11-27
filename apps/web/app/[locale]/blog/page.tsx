@@ -1,5 +1,6 @@
 import { pageSeo } from "@/lib/seo";
-export const revalidate = 3600;
+// Page numbers come from the query string. The article API has its own hourly cache.
+export const revalidate = 0;
 
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";

@@ -10,7 +10,7 @@ import { toast } from "@/lib/feedback";
 import { cn } from "@/lib/utils";
 
 type Props = {
-  onSuccess: (username: string) => void;
+  onSuccess: (username: string) => Promise<void>;
   className?: string;
 };
 
@@ -49,7 +49,7 @@ export function AdminSmsLoginForm({ onSuccess, className }: Props) {
     setLoggingIn(true);
     try {
       const user = await loginWithSms(phone.trim(), code.trim());
-      onSuccess(user.username);
+      await onSuccess(user.username);
     } catch (err) {
       toast.error(t("failed"), {
         description: getAdminErrorMessage(err),

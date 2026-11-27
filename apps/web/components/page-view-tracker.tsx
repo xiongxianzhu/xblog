@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-import { recordPageView } from "@/lib/api";
+import { recordPageView } from "@/lib/public-fetch";
 
 export function PageViewTracker({ path }: { path: string }) {
   useEffect(() => {

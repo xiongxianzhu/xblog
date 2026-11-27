@@ -9,3 +9,8 @@ class PageViewCreate(SQLModel):
 class PageViewStats(SQLModel):
     path: str
     count: int
+
+
+class PageViewSummary(SQLModel):
+    total: int
+    distinct_paths: int

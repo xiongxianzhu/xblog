@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import re
+from collections import defaultdict
+from collections.abc import Sequence
 from datetime import UTC, datetime
 
 from fastapi import HTTPException, status
 from sqlalchemy import Integer, and_, cast, func, or_
+from sqlalchemy.orm import defer
 from sqlmodel import col, delete, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -17,6 +20,9 @@ from app.services.markdown import render_markdown
 
 _TAG_SLUG_RE = re.compile(r"^[\w\u4e00-\u9fff-]+$", re.UNICODE)
 _SORT_MIN_DT = datetime(1970, 1, 1, tzinfo=UTC)
+
+# SQLModel types these class attributes as Mapped[str], although they are instrumented ORM attributes.
+PUBLIC_POST_SUMMARY_SELECT = select(Post).options(defer(col(Post.content_md)), defer(col(Post.content_html)))  # type: ignore[arg-type]
 
 PUBLIC_POST_LIST_ORDER = (
     col(Post.is_pinned).desc(),
@@ -89,10 +95,24 @@ async def get_or_create_tag(session: AsyncSession, raw_slug: str) -> Tag:
     return await resolve_tag(session, raw_slug)
 
 
+async def _tags_by_post(session: AsyncSession, post_ids: Sequence[int]) -> dict[int, list[Tag]]:
+    if not post_ids:
+        return {}
+    stmt = (
+        select(PostTag.post_id, Tag)
+        .join(Tag, col(Tag.id) == col(PostTag.tag_id))
+        .where(col(PostTag.post_id).in_(post_ids))
+        .order_by(col(PostTag.post_id), col(Tag.id))
+    )
+    grouped: dict[int, list[Tag]] = defaultdict(list)
+    for post_id, tag in (await session.exec(stmt)).all():
+        if post_id is not None:
+            grouped[post_id].append(tag)
+    return grouped
+
+
 async def load_tags(session: AsyncSession, post_id: int) -> list[Tag]:
-    stmt = select(Tag).join(PostTag, col(PostTag.tag_id) == col(Tag.id)).where(col(PostTag.post_id) == post_id)
-    result = await session.exec(stmt)
-    return list(result.all())
+    return (await _tags_by_post(session, [post_id])).get(post_id, [])
 
 
 async def sync_tags(session: AsyncSession, post_id: int, tag_slugs: list[str]) -> None:
@@ -146,8 +166,12 @@ def normalize_cover_url(cover_url: str | None) -> str | None:
     return trimmed or None
 
 
-async def to_post_summary(session: AsyncSession, post: Post) -> PostSummary:
-    tags = await load_tags(session, post.id or 0)
+async def to_post_summaries(session: AsyncSession, posts: Sequence[Post]) -> list[PostSummary]:
+    tags = await _tags_by_post(session, [post.id for post in posts if post.id is not None])
+    return [_post_summary(post, tags.get(post.id or 0, [])) for post in posts]
+
+
+def _post_summary(post: Post, tags: list[Tag]) -> PostSummary:
     return PostSummary(
         id=post.id or 0,
         title=post.title,
@@ -161,7 +185,7 @@ async def to_post_summary(session: AsyncSession, post: Post) -> PostSummary:
 
 
 async def to_post_public(session: AsyncSession, post: Post) -> PostPublic:
-    summary = await to_post_summary(session, post)
+    summary = _post_summary(post, await load_tags(session, post.id or 0))
     previous_post, next_post = await get_post_neighbors(session, post)
     return PostPublic(
         # Older articles have HTML cached from before centered Markdown blocks were supported.
@@ -248,7 +272,7 @@ async def get_post_neighbors(
 
 
 async def to_post_admin(session: AsyncSession, post: Post) -> PostAdmin:
-    summary = await to_post_summary(session, post)
+    summary = _post_summary(post, await load_tags(session, post.id or 0))
     return PostAdmin(
         content_md=post.content_md,
         status=post.status,

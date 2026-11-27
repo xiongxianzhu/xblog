@@ -1,4 +1,7 @@
 import { unstable_cache } from "next/cache";
+import { cache } from "react";
+
+import { markPublicApiUnavailable } from "@/lib/public-cache";
 
 import {
   DEFAULT_SITE_THEME,
@@ -59,35 +62,33 @@ function normalizeTheme(raw: Partial<SitePublicTheme> | null | undefined): SiteP
 
 async function fetchSiteThemeFromApi(): Promise<SitePublicTheme> {
   const url = new URL(`${API_PREFIX}/public/site-theme`, getServerOrigin()).toString();
-  try {
-    const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
-    if (!response.ok) {
-      throw new Error(`site-theme ${response.status}`);
-    }
-    const body = (await response.json()) as
-      | Partial<SitePublicTheme>
-      | { code?: number; msg?: string; data?: Partial<SitePublicTheme> };
-    const data =
-      body && typeof body === "object" && "code" in body && "data" in body
-        ? (body as { data: Partial<SitePublicTheme> }).data
-        : body;
-    return normalizeTheme(data as Partial<SitePublicTheme>);
-  } catch {
-    return DEFAULT_SITE_THEME;
+  const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
+  if (!response.ok) {
+    throw new Error(`site-theme ${response.status}`);
   }
-}
-
-const getPublicSiteThemeCached = unstable_cache(fetchSiteThemeFromApi, ["public-site-theme-v9"], {
-  tags: ["site-theme"],
-  revalidate: 3600,
-});
-
-/** 公开站主题：开发环境每次请求拉取；生产环境走 tag 缓存，保存后由 revalidateTag 刷新。 */
-export async function getPublicSiteTheme(): Promise<SitePublicTheme> {
-  if (process.env.NODE_ENV === "development") {
-    return fetchSiteThemeFromApi();
-  }
-  return getPublicSiteThemeCached();
+  const body = (await response.json()) as
+    | Partial<SitePublicTheme>
+    | { code?: number; msg?: string; data?: Partial<SitePublicTheme> };
+  const data =
+    body && typeof body === "object" && "code" in body && "data" in body
+      ? (body as { data: Partial<SitePublicTheme> }).data
+      : body;
+  return normalizeTheme(data as Partial<SitePublicTheme>);
 }
 
 export const SITE_THEME_CACHE_TAG = "site-theme";
+
+export const getCachedSiteTheme = unstable_cache(fetchSiteThemeFromApi, ["public-site-theme-v9"], {
+  tags: [SITE_THEME_CACHE_TAG],
+  revalidate: 3600,
+});
+
+/** 同一次渲染的布局与 SEO 共用一次读取，生产环境另按 tag 缓存成功结果。 */
+export const getPublicSiteTheme = cache(async (): Promise<SitePublicTheme> => {
+  try {
+    return await (process.env.NODE_ENV === "development" ? fetchSiteThemeFromApi() : getCachedSiteTheme());
+  } catch {
+    if (process.env.NODE_ENV === "production") await markPublicApiUnavailable();
+    return DEFAULT_SITE_THEME;
+  }
+});

@@ -50,7 +50,7 @@ export default function AdminPasswordPage({ requiredChange = false }: { required
     try {
       await changePassword(requiredChange ? undefined : currentPassword, newPassword);
       setSuccess(txt("m0154"));
-      await Promise.all([mutate("auth-me"), mutate("admin-me")]);
+      await mutate("admin-me");
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
@@ -124,6 +124,7 @@ export default function AdminPasswordPage({ requiredChange = false }: { required
                     onClick={async () => {
                       try {
                         await logout();
+                        await mutate(() => true, undefined, { revalidate: false });
                         router.replace("/admin");
                       } catch {
                         setError(txt("m0162"));

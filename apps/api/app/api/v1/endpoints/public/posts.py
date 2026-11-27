@@ -9,7 +9,7 @@ from sqlmodel import col, select
 from app.api.deps import SessionDep
 from app.models.post import Post, PostTag, Tag
 from app.schemas.post import PaginatedPostSummaries, PostPublic, PostSummary, TagCloudItem
-from app.services.posts import PUBLIC_POST_LIST_ORDER, to_post_public, to_post_summary
+from app.services.posts import PUBLIC_POST_LIST_ORDER, PUBLIC_POST_SUMMARY_SELECT, to_post_public, to_post_summaries
 from app.services.site_settings import get_posts_per_page
 
 router = APIRouter()
@@ -26,8 +26,7 @@ async def list_posts(
     total = int(total_result.one())
     offset = (page - 1) * effective_page_size
     stmt = (
-        select(Post)
-        .where(Post.status == "published")
+        PUBLIC_POST_SUMMARY_SELECT.where(Post.status == "published")
         .order_by(*PUBLIC_POST_LIST_ORDER)
         .offset(offset)
         .limit(effective_page_size)
@@ -35,7 +34,7 @@ async def list_posts(
     result = await session.exec(stmt)
     posts = list(result.all())
     return PaginatedPostSummaries(
-        items=[await to_post_summary(session, post) for post in posts],
+        items=await to_post_summaries(session, posts),
         total=total,
         page=page,
         page_size=effective_page_size,
@@ -78,8 +77,7 @@ async def list_posts_by_tag(
     effective_page_size = page_size if page_size is not None else await get_posts_per_page(session)
     offset = (page - 1) * effective_page_size
     stmt = (
-        select(Post)
-        .join(PostTag, col(PostTag.post_id) == col(Post.id))
+        PUBLIC_POST_SUMMARY_SELECT.join(PostTag, col(PostTag.post_id) == col(Post.id))
         .join(Tag, col(Tag.id) == col(PostTag.tag_id))
         .where(Post.status == "published", Tag.slug == slug)
         .order_by(*PUBLIC_POST_LIST_ORDER)
@@ -88,4 +86,4 @@ async def list_posts_by_tag(
     )
     result = await session.exec(stmt)
     posts = list(result.all())
-    return [await to_post_summary(session, post) for post in posts]
+    return await to_post_summaries(session, posts)

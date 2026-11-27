@@ -9,7 +9,7 @@ from sqlmodel import col, select
 from app.api.deps import SessionDep
 from app.models.post import Post, PostTag, Tag
 from app.schemas.post import PostSummary
-from app.services.posts import to_post_summary
+from app.services.posts import PUBLIC_POST_SUMMARY_SELECT, to_post_summaries
 
 router = APIRouter()
 
@@ -46,8 +46,7 @@ async def search_posts(
 ) -> list[PostSummary]:
     offset = (page - 1) * page_size
     stmt = (
-        select(Post)
-        .where(Post.status == "published")
+        PUBLIC_POST_SUMMARY_SELECT.where(Post.status == "published")
         .where(_text_search_filter(q.strip()))
         .order_by(col(Post.published_at).desc(), col(Post.id).desc())
         .offset(offset)
@@ -55,4 +54,4 @@ async def search_posts(
     )
     result = await session.exec(stmt)
     posts = list(result.all())
-    return [await to_post_summary(session, post) for post in posts]
+    return await to_post_summaries(session, posts)
