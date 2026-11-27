@@ -15,7 +15,7 @@ xblog 编码助手与贡献者协作规范。
 | deploy | nginx、systemd 示例 |
 | docs | 需求、接口、数据库、部署、任务与设计记录 |
 
-前端使用根 pnpm workspace 和统一锁文件；Python 依赖与 uv.lock 在 apps/api。版本以清单与锁文件为准，运行时为 Node 26.13.0 LTS、pnpm 12.16.1、Python 3.14 系列。
+前端使用根 pnpm workspace 和统一锁文件；Python 依赖与 uv.lock 在 apps/api。版本以清单与锁文件为准，运行时为 Node 26.13.1 LTS、pnpm 12.23.0、Python 3.14 系列。
 
 ## 工作约束
 
@@ -109,7 +109,7 @@ uv run --directory apps/api python -m app.cli cleanup-uploads --max-age 3600 --d
 
 不要扩展为全上传目录删除。目录迁移时核对实际 UPLOAD_DIR 和 Skill 路径，数据库与磁盘操作不构成原子事务。
 
-字体本地分发并保留 OFL 许可证，公开站使用 next/font/local；不要恢复构建时 Google Fonts 下载。Giscus iframe 内部样式需自定义主题 URL，父页 .gsc-* 选择器无效。
+公开站与管理端使用系统字体，代码使用系统等宽字体。前端构建和页面加载均无需下载字体。Giscus iframe 内部样式需自定义主题 URL，父页 .gsc-* 选择器无效。
 
 ## 部署约定
 

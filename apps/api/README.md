@@ -12,9 +12,9 @@
 
 <p align="center">
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/Python-3.14-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python"/></a>
-  <a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/FastAPI-0.162-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI"/></a>
+  <a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/FastAPI-0.165-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI"/></a>
   <a href="https://www.uvicorn.org/"><img src="https://img.shields.io/badge/uvicorn-0.54-4051B5?style=for-the-badge" alt="uvicorn"/></a>
-  <a href="https://github.com/fastapi/sqlmodel"><img src="https://img.shields.io/badge/SQLModel-0.0.48-059669?style=for-the-badge&logo=fastapi&logoColor=white" alt="SQLModel"/></a>
+  <a href="https://github.com/fastapi/sqlmodel"><img src="https://img.shields.io/badge/SQLModel-0.0.50-059669?style=for-the-badge&logo=fastapi&logoColor=white" alt="SQLModel"/></a>
 </p>
 
 <p align="center">

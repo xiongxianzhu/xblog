@@ -19,7 +19,7 @@
 
 <p align="center">
   <a href="https://ui.shadcn.com/"><img src="https://img.shields.io/badge/shadcn%2Fui-000000?style=for-the-badge" alt="shadcn/ui"/></a>
-  <a href="https://pnpm.io/"><img src="https://img.shields.io/badge/pnpm-9+-F69220?style=for-the-badge&logo=pnpm&logoColor=white" alt="pnpm"/></a>
+  <a href="https://pnpm.io/"><img src="https://img.shields.io/badge/pnpm-12.23.0-F69220?style=for-the-badge&logo=pnpm&logoColor=white" alt="pnpm"/></a>
 </p>
 
 <p align="center">
@@ -60,10 +60,10 @@ pnpm --filter @xblog/web build
 
 ## 边界
 
-- 使用 Next.js 16.4.3、React19.3.1、TS7，版本由根锁文件统一管理。
+- 使用 Next.js 16.4.6、React19.3.1、TS7，版本由根锁文件统一管理。
 - 公开语言由 URL 与 SITE_LOCALE 决定，管理端链接使用普通 /admin/，不传播当前语言。
 - 公开主题来自 API，后台 Ant 样式和 token 不进入此应用。
-- 字体本地分发，见 app/fonts；保留许可证，不在构建时下载 Google Fonts。
+- 正文、标题和代码分别使用系统无衬线、衬线和等宽字体。
 - API 提交后调用 /api/revalidate，覆盖所有语言页面；已打开页面需刷新。
 - tests 位于 scripts，覆盖缓存失效、语言边界、RSS/sitemap分页和请求超时。
 
@@ -72,7 +72,6 @@ pnpm --filter @xblog/web build
 ### 本地直接访问后台
 
 运行 `pnpm dev:admin` 后访问 `http://localhost:10243/admin/`。公开站使用 10241；两端可分别开发，跨端导航与 OAuth 需通过同域部署入口验收。
-
 
 ## 搜索与 AI 抓取
 

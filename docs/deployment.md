@@ -9,7 +9,7 @@
 | 组件 | 要求与用途 |
 | --- | --- |
 | Python / uv | Python >=3.14；uv 按 apps/api/uv.lock 安装依赖 |
-| Node.js / pnpm | Node.js 26.13.0 LTS；根 packageManager 固定 pnpm 12.16.1，前端统一根锁文件 |
+| Node.js / pnpm | Node.js 26.13.1 LTS；根 packageManager 固定 pnpm 12.23.0，前端统一根锁文件 |
 | PostgreSQL | 开发和生产目标数据库；主版本未在仓库锁定，部署前确认目标实例和备份工具兼容 |
 | nginx / systemd | nginx 负责入口与 TLS，systemd 运行两个应用进程 |
 | DNS / 网络 | 域名指向服务器；公开 80/443，10241/10242 不对公网开放；数据库仅向所需应用开放 |
@@ -86,7 +86,7 @@ exit
 
 完成这些步骤后，再准备项目代码、填写第 2 节配置，并按第 3.1 节创建数据库用户和数据库。Node.js 与 nginx 仍需满足前置条件；pnpm 按下一节安装。
 
-### 1.4. 系统级安装 pnpm 12.16.1
+### 1.4. 系统级安装 pnpm 12.23.0
 
 统一使用 `/usr/local/bin/pnpm`，与 Web systemd 的 ExecStart 一致。以下命令由具备 sudo 权限的运维账号执行；项目依赖安装与构建仍由 appuser 执行，不使用 sudo 运行项目的 pnpm install/build。
 
@@ -96,7 +96,7 @@ exit
 /usr/local/bin/node --version
 /usr/local/bin/npm --version
 sudo env PATH=/usr/local/bin:/usr/bin:/bin /usr/local/bin/npm view \
-  pnpm@12.16.1 engines --registry=https://registry.npmmirror.com/
+  pnpm@12.23.0 engines --registry=https://registry.npmmirror.com/
 ```
 
 Node 必须同时满足 Next.js 和该 pnpm 版本的要求。任一命令失败时，先修复 Node/npm 安装和软链接；交互 shell 中能运行不代表这些绝对路径有效。
@@ -123,7 +123,7 @@ done
 ```bash
 sudo env PATH=/usr/local/bin:/usr/bin:/bin /usr/local/bin/npm install \
   --global --prefix /usr/local \
-  --registry=https://registry.npmmirror.com/ pnpm@12.16.1
+  --registry=https://registry.npmmirror.com/ pnpm@12.23.0
 
 /usr/local/bin/pnpm --version
 readlink -f /usr/local/bin/pnpm
@@ -131,7 +131,7 @@ sudo -u appuser -H env PATH=/usr/local/bin:/usr/bin:/bin \
   /usr/local/bin/pnpm --version
 ```
 
-预期版本为 `12.16.1`，入口目标位于 `/usr/local/lib/node_modules/pnpm/`，appuser 也能执行。npm 的全局 Unix 可执行入口位于 `{prefix}/bin`，见 [npm 安装目录说明](https://docs.npmjs.com/files/folders.html/)。安装失败时保留 appuser 的旧 pnpm；不要继续清理。
+预期版本为 `12.23.0`，入口目标位于 `/usr/local/lib/node_modules/pnpm/`，appuser 也能执行。npm 的全局 Unix 可执行入口位于 `{prefix}/bin`，见 [npm 安装目录说明](https://docs.npmjs.com/files/folders.html/)。安装失败时保留 appuser 的旧 pnpm；不要继续清理。
 
 **清理 appuser 的旧入口（已有用户级安装时）**
 
@@ -156,7 +156,7 @@ grep -nE 'PNPM_HOME|/pnpm' \
 sudo -iu appuser sh -lc 'command -v pnpm; pnpm --version'
 ```
 
-预期为 `/usr/local/bin/pnpm` 和 `12.16.1`。若仍解析到其他位置，检查 shell 配置中的别名、函数或其他 pnpm 安装，不能只看版本号判断迁移完成。
+预期为 `/usr/local/bin/pnpm` 和 `12.23.0`。若仍解析到其他位置，检查 shell 配置中的别名、函数或其他 pnpm 安装，不能只看版本号判断迁移完成。
 
 已有 Web 服务的启动配置按第 3.3 节更新。若报 `203/EXEC`，先确认 `/usr/local/bin/pnpm` 可由 appuser 执行。
 
